@@ -94,6 +94,9 @@ func CheckSetting(name string) error {
 	if slices.Contains(RemovedSettings, name) {
 		return fmt.Errorf("%s is no longer read: repos and their logins come from /repo and /env secret", name)
 	}
+	if name == SecretsCmdVar {
+		return fmt.Errorf("%s names a command agent-runner runs, so it is set only in .env or the environment, never from chat", name)
+	}
 	if !Settings[name] {
 		return fmt.Errorf("%s isn't an agent-runner setting (it would be saved and never read). For the agent's tasks: /env set %s <value>, or /env secret for a credential", name, name)
 	}

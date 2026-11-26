@@ -34,7 +34,7 @@ func TestSettingsCoverConfigAndExample(t *testing.T) {
 	}
 	documented := regexp.MustCompile(`(?m)^#\s?([A-Z][A-Z0-9_]+)=`)
 	for _, m := range documented.FindAllStringSubmatch(string(example), -1) {
-		if m[1] == "MYPROVIDER_API_KEY" { // a placeholder for a provider of your own
+		if m[1] == "MYPROVIDER_API_KEY" || m[1] == SecretsCmdVar { // a placeholder; a command never set from chat
 			continue
 		}
 		if !Settings[m[1]] {

@@ -23,6 +23,7 @@ import (
 	"github.com/agent-runner/agent-runner/internal/config"
 	"github.com/agent-runner/agent-runner/internal/logging"
 	"github.com/agent-runner/agent-runner/internal/mcpsetup"
+	"github.com/agent-runner/agent-runner/internal/readiness"
 	tmpl "github.com/agent-runner/agent-runner/internal/template"
 	"github.com/agent-runner/agent-runner/internal/textutil"
 )
@@ -876,7 +877,18 @@ func (c *Commander) handleBootstrap(force bool) string {
 		cli = "pi"
 	}
 	warnings := clisetup.BootstrapWarnings(cli, c.cfg.Agent.Provider)
-	if len(warnings) == 0 {
+	missing := readiness.Check(c.cfg)
+	for _, w := range warnings {
+		fmt.Fprintf(&b, "warning: %s\n", w)
+	}
+	if len(missing) > 0 {
+		b.WriteString("missing:\n")
+		for _, m := range missing {
+			fmt.Fprintf(&b, "- %s\n", m)
+		}
+	}
+	fmt.Fprintf(&b, "listening on %s\n", c.cfg.API.Bind)
+	if len(warnings) == 0 && len(missing) == 0 {
 		b.WriteString("ready=true")
 	} else {
 		b.WriteString("ready=false")

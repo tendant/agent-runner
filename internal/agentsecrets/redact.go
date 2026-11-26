@@ -19,7 +19,7 @@ type Redactor struct{ r *strings.Replacer }
 
 // NewRedactor redacts the given agent secrets and agent-runner's own
 // credentials in its environment (names ending in _TOKEN, _KEY, _SECRET,
-// _PASSWORD, and API_KEY).
+// _PASSWORD, API_KEY, and every name its secrets command supplied).
 func NewRedactor(secrets []Secret) *Redactor {
 	type pair struct{ value, name string }
 	var pairs []pair
@@ -60,7 +60,7 @@ func (r *Redactor) Redact(s string) string {
 }
 
 func runnerCredential(name string) bool {
-	if name == "API_KEY" {
+	if name == "API_KEY" || isExtraRunnerCredential(name) {
 		return true
 	}
 	for _, suf := range []string{"_TOKEN", "_KEY", "_SECRET", "_PASSWORD"} {

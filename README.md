@@ -190,7 +190,8 @@ Upgrading from v0.0.x: see [MIGRATION.md](MIGRATION.md). The ones most people se
 | `AGENT_CLI` | `pi` | `pi`, `claude`, `codex` or `opencode` |
 | `AGENT_MODEL` / `AGENT_FAST_MODEL` | pi's choice (opencode: `deepseek/deepseek-v4-pro` / `-flash`) | Work model as `provider/model`, and a cheap one for planning and curation |
 | `DATA_DIR` | the current directory | All mutable state |
-| `API_BIND` / `API_KEY` | `127.0.0.1:8080` / none | API address and key (browser requests from other sites are refused either way) |
+| `API_BIND` / `API_KEY` | `127.0.0.1:8080` / none | API address and key (browser requests from other sites are refused either way). `auto` picks a free port and keeps it across restarts |
+| `AGENT_SECRETS_CMD` | | A command that prints agent-runner's settings and secrets as `NAME=value` lines, from any secrets manager (sops, 1Password, Vault...); kept in memory only. See [SETUP_DESIGN.md](SETUP_DESIGN.md) |
 | `MEMORY_GIT_TOKEN` / `MEMORY_GIT_SSH_KEY` | | Credentials for the memory repo (project repos use `/repo` and `/env secret`) |
 | `AGENT_PLANNER_ENABLED` / `AGENT_REVIEWER_ENABLED` | `true` / `false` | Planner and reviewer sub-agents |
 | `AGENT_MAX_CONCURRENT` | `1` | Sessions running at once |

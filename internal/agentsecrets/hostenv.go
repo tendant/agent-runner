@@ -1,6 +1,9 @@
 package agentsecrets
 
-import "strings"
+import (
+	"strings"
+	"sync"
+)
 
 // runnerCredentialNames and runnerCredentialPrefixes are agent-runner's own
 // credentials (chat bot tokens, its API key, the memory repo's token, the
@@ -16,10 +19,36 @@ var runnerCredentialPrefixes = []string{
 	"FAST_LLM_", "ANALYZER_", "PLANNER_", "CURATOR_",
 }
 
+// extraRunnerCredentials are names agent-runner's configuration supplied
+// from its secrets command (AGENT_SECRETS_CMD): its own, whatever they are
+// called.
+var (
+	extraMu                sync.RWMutex
+	extraRunnerCredentials = map[string]bool{}
+)
+
+// SetExtraRunnerCredentials records names that are agent-runner's own
+// beyond the fixed list, replacing the previous set.
+func SetExtraRunnerCredentials(names []string) {
+	m := make(map[string]bool, len(names))
+	for _, n := range names {
+		m[n] = true
+	}
+	extraMu.Lock()
+	extraRunnerCredentials = m
+	extraMu.Unlock()
+}
+
+func isExtraRunnerCredential(name string) bool {
+	extraMu.RLock()
+	defer extraMu.RUnlock()
+	return extraRunnerCredentials[name]
+}
+
 // IsRunnerCredential reports whether name is one of agent-runner's own
 // credentials, kept from host-run agents.
 func IsRunnerCredential(name string) bool {
-	if runnerCredentialNames[name] {
+	if runnerCredentialNames[name] || isExtraRunnerCredential(name) {
 		return true
 	}
 	for _, p := range runnerCredentialPrefixes {

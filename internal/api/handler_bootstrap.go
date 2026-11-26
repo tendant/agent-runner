@@ -8,18 +8,21 @@ import (
 	"strings"
 
 	"github.com/agent-runner/agent-runner/internal/clisetup"
+	"github.com/agent-runner/agent-runner/internal/readiness"
 )
 
 // BootstrapResponse is returned by POST /bootstrap.
 type BootstrapResponse struct {
-	Created      []string        `json:"created"`
-	Skipped      []string        `json:"skipped"`
-	Config       BootstrapConfig `json:"config"`
-	Warnings     []string        `json:"warnings"`
-	Ready        bool            `json:"ready"`
-	CLIInstalled bool            `json:"cli_installed"`
-	CLIVersion   string          `json:"cli_version,omitempty"`
-	CLIOutput    string          `json:"cli_output,omitempty"`
+	Created      []string            `json:"created"`
+	Skipped      []string            `json:"skipped"`
+	Config       BootstrapConfig     `json:"config"`
+	Warnings     []string            `json:"warnings"`
+	Missing      []readiness.Missing `json:"missing"` // values the configuration refers to but lacks, with how to give each
+	Listen       string              `json:"listen"`  // the API address in use (API_BIND=auto picks one)
+	Ready        bool                `json:"ready"`
+	CLIInstalled bool                `json:"cli_installed"`
+	CLIVersion   string              `json:"cli_version,omitempty"`
+	CLIOutput    string              `json:"cli_output,omitempty"`
 }
 
 // BootstrapConfig summarises the current executor configuration.
@@ -92,7 +95,9 @@ func (h *Handlers) HandleBootstrap(w http.ResponseWriter, r *http.Request) {
 	}
 
 	resp.Warnings = clisetup.BootstrapWarnings(cli, h.config.Agent.Provider)
-	resp.Ready = len(resp.Warnings) == 0 && resp.CLIInstalled
+	resp.Missing = readiness.Check(h.config)
+	resp.Listen = h.config.API.Bind
+	resp.Ready = len(resp.Warnings) == 0 && len(resp.Missing) == 0 && resp.CLIInstalled
 
 	h.writeJSON(w, http.StatusOK, resp)
 }

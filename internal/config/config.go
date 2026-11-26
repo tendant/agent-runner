@@ -385,8 +385,9 @@ func defaultConfigForDataDir(data string) *Config {
 //
 //  1. OS environment      — always wins
 //  2. DATA_DIR/.env.local — written by /config set; survives image updates
-//  3. .env.<instance>     — instance-specific overrides (when INSTANCE is set)
-//  4. .env                — base config; committed as a template
+//  3. AGENT_SECRETS_CMD   — the output of a command, e.g. a secrets manager's (secretscmd.go)
+//  4. .env.<instance>     — instance-specific overrides (when INSTANCE is set)
+//  5. .env                — base config; committed as a template
 //
 // When INSTANCE is set (e.g. INSTANCE=prod), the app loads .env.prod.
 // DATA_DIR defaults to the process working directory — one runner directory
@@ -402,6 +403,12 @@ func LoadFromEnv() (*Config, error) {
 		inst, _ := godotenv.Read(".env." + instance)
 		maps.Copy(merged, inst)
 	}
+	// AGENT_SECRETS_CMD's output sits above the files and below .env.local.
+	secrets, err := loadSecretsCmd(merged)
+	if err != nil {
+		return nil, err
+	}
+	maps.Copy(merged, secrets)
 
 	// Determine data dir: explicit DATA_DIR wins (checking real OS env first,
 	// then .env/.env.<instance> — must happen after those are read, since DATA_DIR
@@ -419,6 +426,7 @@ func LoadFromEnv() (*Config, error) {
 	envLocalPath = filepath.Join(dataDir, ".env.local")
 
 	local, _ := godotenv.Read(envLocalPath)
+	delete(local, SecretsCmdVar) // only the OS environment and .env name the command
 	maps.Copy(merged, local)
 	for k, v := range merged {
 		if os.Getenv(k) == "" {
@@ -457,6 +465,13 @@ func LoadFromEnv() (*Config, error) {
 	cfg.Validation.BlockedPaths = envSliceOrDefault("VALIDATION_BLOCKED_PATHS", cfg.Validation.BlockedPaths)
 
 	cfg.API.Bind = envOrDefault("API_BIND", cfg.API.Bind)
+	if isAutoBind(cfg.API.Bind) {
+		addr, err := resolveAutoBind(cfg.API.Bind, cfg.StateRoot)
+		if err != nil {
+			return nil, err
+		}
+		cfg.API.Bind = addr
+	}
 	cfg.API.APIKey = envOrDefault("API_KEY", cfg.API.APIKey)
 	cfg.API.AllowNoKey = envBoolOrDefault("API_ALLOW_NO_KEY", cfg.API.AllowNoKey)
 

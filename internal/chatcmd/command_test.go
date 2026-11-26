@@ -269,6 +269,7 @@ func TestCommander_ConfigSet_SensitiveKeyHidesValue(t *testing.T) {
 	env := setupTestEnv(t)
 	c := NewCommander(env.cfg, env.rt)
 	for _, key := range []string{"DEEPSEEK_API_KEY", "MEMORY_GIT_TOKEN", "TELEGRAM_BOT_TOKEN"} {
+		t.Setenv(key, "") // /config set sets the process env: restore it after the test
 		reply, _, _ := c.Handle("/config set "+key+" super-secret-value", nil)
 		if !strings.HasPrefix(reply, "agent-runner: "+key+" (hidden)") || strings.Contains(reply, "super-secret-value") {
 			t.Errorf("%s: %s", key, reply)
