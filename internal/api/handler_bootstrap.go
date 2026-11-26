@@ -18,7 +18,7 @@ type BootstrapResponse struct {
 	Config       BootstrapConfig     `json:"config"`
 	Warnings     []string            `json:"warnings"`
 	Missing      []readiness.Missing `json:"missing"` // values the configuration refers to but lacks, with how to give each
-	Listen       string              `json:"listen"`  // the API address in use (API_BIND=auto picks one)
+	Listen       string              `json:"listen"`  // the API address in use (BIND=auto picks one)
 	Ready        bool                `json:"ready"`
 	CLIInstalled bool                `json:"cli_installed"`
 	CLIVersion   string              `json:"cli_version,omitempty"`

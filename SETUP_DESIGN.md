@@ -1,6 +1,6 @@
 # Setting up a new agent — Design
 
-Status: **parts 1 and 2 implemented** (`AGENT_SECRETS_CMD`, `API_BIND=auto`,
+Status: **parts 1 and 2 implemented** (`AGENT_SECRETS_CMD`, `BIND=auto` as the default,
 the missing list in `/bootstrap`). Part 3, guided set-up, is proposed.
 
 ## Problem
@@ -56,8 +56,10 @@ credential helpers.
 
 ## 2. Smaller defaults
 
-**`API_BIND=auto`** (or `host:auto`): a free port from 8080–8199, on
-`127.0.0.1` for a bare `auto`. The port is remembered in
+**`BIND`** (formerly `API_BIND`) defaults to **`auto`** (or `host:auto`):
+a free port from 8080–8199, on `127.0.0.1` for a bare `auto`. A single
+agent still gets 8080; a second one on the host gets the next free port
+instead of failing. `agent-cli` finds it in `STATE_ROOT/api-bind`. The port is remembered in
 `STATE_ROOT/api-bind` and tried first at the next start, so the address
 stays put while it is free. It is resolved once per process, so a reload
 never moves the listener. `/config` and `/bootstrap` show the address.

@@ -313,7 +313,7 @@ func TestLoadFromEnv_Defaults(t *testing.T) {
 		"JOB_MAX_RUNTIME", "JOB_MAX_CONCURRENT",
 		"GIT_PUSH_RETRIES", "GIT_PUSH_RETRY_DELAY_SECONDS",
 		"VALIDATION_BLOCK_BINARY_FILES", "VALIDATION_BLOCKED_PATHS",
-		"API_BIND", "API_KEY",
+		"BIND", "API_KEY",
 		"AGENT_PROMPT_FILE", "AGENT_PATHS",
 		"AGENT_AUTHOR", "AGENT_COMMIT_PREFIX",
 		"AGENT_MAX_ITERATIONS", "AGENT_TIMEOUT", "AGENT_ITERATION_TIMEOUT",
@@ -330,7 +330,7 @@ func TestLoadFromEnv_Defaults(t *testing.T) {
 		"JOB_MAX_RUNTIME", "JOB_MAX_CONCURRENT",
 		"GIT_PUSH_RETRIES", "GIT_PUSH_RETRY_DELAY_SECONDS",
 		"VALIDATION_BLOCK_BINARY_FILES", "VALIDATION_BLOCKED_PATHS",
-		"API_BIND", "API_KEY",
+		"BIND", "API_KEY",
 		"AGENT_PROMPT_FILE", "AGENT_PATHS",
 		"AGENT_AUTHOR", "AGENT_COMMIT_PREFIX",
 		"AGENT_MAX_ITERATIONS", "AGENT_TIMEOUT", "AGENT_ITERATION_TIMEOUT",
@@ -357,8 +357,9 @@ func TestLoadFromEnv_Defaults(t *testing.T) {
 	if cfg.Agent.MaxConcurrent != 1 {
 		t.Errorf("expected default Agent.MaxConcurrent 1, got %d", cfg.Agent.MaxConcurrent)
 	}
-	if cfg.API.Bind != "127.0.0.1:8080" {
-		t.Errorf("expected default Bind, got %s", cfg.API.Bind)
+	// BIND unset is auto: a free port on loopback, 8080 when free.
+	if !strings.HasPrefix(cfg.API.Bind, "127.0.0.1:") {
+		t.Errorf("expected default Bind on loopback, got %s", cfg.API.Bind)
 	}
 }
 
@@ -406,7 +407,7 @@ func TestLoadFromEnv_OverridesFromEnv(t *testing.T) {
 	t.Setenv("TMP_ROOT", "/tmp/workspaces")
 	t.Setenv("JOB_MAX_RUNTIME", "600")
 	t.Setenv("JOB_MAX_CONCURRENT", "10")
-	t.Setenv("API_BIND", "0.0.0.0:9090")
+	t.Setenv("BIND", "0.0.0.0:9090")
 	t.Setenv("API_KEY", "secret123")
 	t.Setenv("AGENT_PATHS", "src/,docs/")
 	t.Setenv("AGENT_AUTHOR", "my-bot")

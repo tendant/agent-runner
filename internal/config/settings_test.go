@@ -54,7 +54,7 @@ func TestCheckSetting(t *testing.T) {
 			t.Errorf("%s accepted", bad)
 		}
 	}
-	if !NeedsRestart("STREAM_SERVER_URL") || !NeedsRestart("API_BIND") || NeedsRestart("AGENT_CLI") || NeedsRestart("DEEPSEEK_API_KEY") {
+	if !NeedsRestart("STREAM_SERVER_URL") || !NeedsRestart("BIND") || NeedsRestart("AGENT_CLI") || NeedsRestart("DEEPSEEK_API_KEY") {
 		t.Error("NeedsRestart misclassifies")
 	}
 }

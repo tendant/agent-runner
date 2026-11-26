@@ -55,12 +55,12 @@ func (s *taskStack) startAnotherRunner(t *testing.T, name string) func() string 
 	url := fmt.Sprintf("http://127.0.0.1:%d", freePort(t))
 	env := []string{}
 	for _, kv := range s.runEnv {
-		if strings.HasPrefix(kv, "DATA_DIR=") || strings.HasPrefix(kv, "API_BIND=") {
+		if strings.HasPrefix(kv, "DATA_DIR=") || strings.HasPrefix(kv, "BIND=") {
 			continue
 		}
 		env = append(env, kv)
 	}
-	env = append(env, "DATA_DIR="+filepath.Join(dir, "data"), "API_BIND="+strings.TrimPrefix(url, "http://"))
+	env = append(env, "DATA_DIR="+filepath.Join(dir, "data"), "BIND="+strings.TrimPrefix(url, "http://"))
 	logPath := filepath.Join(dir, "agent-runner.log")
 	startProcess(t, name, s.arBin, filepath.Join(dir, "cwd"), logPath, cleanEnv(env...))
 	waitHTTP(t, url+"/health")
@@ -125,7 +125,7 @@ func startTaskStack(t *testing.T, pathPrefix string, runnerEnv ...string) *taskS
 	env := append([]string{
 		"PATH=" + path,
 		"DATA_DIR=" + dataDir,
-		"API_BIND=" + strings.TrimPrefix(runnerURL, "http://"),
+		"BIND=" + strings.TrimPrefix(runnerURL, "http://"),
 		"AGENT_CLI=claude",
 		// The claude here is a mock, and its call log lives outside the
 		// workspace, where a sandboxed run cannot write; the sandbox has

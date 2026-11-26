@@ -66,3 +66,25 @@ func TestAutoBindHost(t *testing.T) {
 		t.Fatalf("= %s, %v", addr, err)
 	}
 }
+
+// Unset, BIND is auto.
+func TestBindDefault(t *testing.T) {
+	resetAutoBind(t)
+	dir := t.TempDir()
+	wd, _ := os.Getwd()
+	t.Cleanup(func() { os.Chdir(wd) })
+	os.Chdir(dir)
+	t.Setenv("BIND", "")
+	t.Setenv("DATA_DIR", dir)
+	cfg, err := LoadFromEnv()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(cfg.API.Bind, "127.0.0.1:") || isAutoBind(cfg.API.Bind) {
+		t.Fatalf("default bind = %s", cfg.API.Bind)
+	}
+	t.Setenv("BIND", "127.0.0.1:9191")
+	if cfg, err = LoadFromEnv(); err != nil || cfg.API.Bind != "127.0.0.1:9191" {
+		t.Fatalf("BIND: %v, %v", cfg, err)
+	}
+}

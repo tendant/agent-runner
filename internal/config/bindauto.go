@@ -11,9 +11,9 @@ import (
 	"sync"
 )
 
-// API_BIND=auto (or host:auto) picks a free port, so a new agent needs no
-// port chosen by hand. The port is remembered in STATE_ROOT/api-bind and
-// tried first at the next start, so the address stays the same across
+// BIND=auto (or host:auto), the default, picks a free port, so a new
+// agent needs no port chosen by hand. The port is remembered in
+// STATE_ROOT/api-bind (agent-cli reads it to find the API) and tried first at the next start, so the address stays the same across
 // restarts while it is free. /config shows the address in use.
 const (
 	autoPortFirst = 8080
@@ -23,7 +23,7 @@ const (
 
 var (
 	autoBindMu   sync.Mutex
-	autoBindDone = map[string]string{} // API_BIND value -> address, once per process
+	autoBindDone = map[string]string{} // BIND value -> address, once per process
 )
 
 // isAutoBind reports whether bind asks for a port to be picked.
@@ -62,10 +62,10 @@ func resolveAutoBind(bind, stateRoot string) (string, error) {
 			}
 		}
 		autoBindDone[bind] = addr
-		slog.Info("config: API_BIND=auto picked a port", "addr", addr)
+		slog.Info("config: BIND=auto picked a port", "addr", addr)
 		return addr, nil
 	}
-	return "", fmt.Errorf("API_BIND=%s: no free port on %s between %d and %d", bind, host, autoPortFirst, autoPortLast)
+	return "", fmt.Errorf("BIND=%s: no free port on %s between %d and %d", bind, host, autoPortFirst, autoPortLast)
 }
 
 func portFree(addr string) bool {

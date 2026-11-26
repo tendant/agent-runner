@@ -207,7 +207,7 @@ dispatcher persists outputs to `OUTPUTS_ROOT` and submits schedules exactly as
 ### 8.5 `RUNNER_URL`
 
 Prompts tell the agent where agent-runner's API is (`RUNNER_URL`, today
-`http://` + `API_BIND`, so loopback). In a job it is the dispatcher's
+`http://` + `BIND`, so loopback). In a job it is the dispatcher's
 Service URL (`AGENT_JOB_DISPATCHER_URL`), and `API_KEY` in the prompt becomes the
 per-session token, scoped to the agent-facing endpoints (`/lock`, `/schedule`,
 `/sessions`) and to its own session.
@@ -373,7 +373,7 @@ A namespace `ResourceQuota` (`count/jobs.batch`, CPU, memory) is the cluster-wid
     (`-config -`), so it runs with what the server runs with, `/config set` changes included,
     whatever its environment. The token is in its environment.
   - **Dispatcher URL:** runners reach the server at `AGENT_JOB_DISPATCHER_URL`, by default
-    `http://API_BIND`, with loopback for an unspecified host and the bound port when `API_BIND`
+    `http://BIND`, with loopback for an unspecified host and the bound port when `BIND`
     asks for port 0.
   - **Supervision** (`execution/supervise.go`, §9):
     - A runner that exits without a result fails its session at once, with how it exited.

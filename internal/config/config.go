@@ -156,7 +156,7 @@ type AgentConfig struct {
 	JobReportRetry    time.Duration // AGENT_JOB_REPORT_RETRY — how long a runner keeps retrying the dispatcher (JOBS_DESIGN.md §7.2; default 15m)
 	JobMaxOutputBytes int           // AGENT_JOB_MAX_OUTPUT_BYTES — cap on the _send/ files a runner sends in its result (default 24 MiB)
 	ExecutionBackend  string        // AGENT_EXECUTION_BACKEND — where sessions run: "local" (in process, the default) or "subprocess" (JOBS_DESIGN.md §6)
-	JobDispatcherURL  string        // AGENT_JOB_DISPATCHER_URL — the URL runners reach this server at (default http://<API_BIND>, loopback for 0.0.0.0)
+	JobDispatcherURL  string        // AGENT_JOB_DISPATCHER_URL — the URL runners reach this server at (default http://<BIND>, loopback for 0.0.0.0)
 	JobRunnerBin      string        // AGENT_JOB_RUNNER_BIN — the agent-runner binary the subprocess backend starts (default: this one)
 	JobHeartbeat      time.Duration // AGENT_JOB_HEARTBEAT — a runner not heard from this long is checked, and failed if gone (default 2m)
 	JobStopGrace      time.Duration // AGENT_JOB_STOP_GRACE — how long a stopped session's runner gets before it is ended (default 2m)
@@ -464,7 +464,12 @@ func LoadFromEnv() (*Config, error) {
 	cfg.Validation.BlockBinaryFiles = envBoolOrDefault("VALIDATION_BLOCK_BINARY_FILES", cfg.Validation.BlockBinaryFiles)
 	cfg.Validation.BlockedPaths = envSliceOrDefault("VALIDATION_BLOCKED_PATHS", cfg.Validation.BlockedPaths)
 
-	cfg.API.Bind = envOrDefault("API_BIND", cfg.API.Bind)
+	// BIND, the API's listen address. Unset, it is "auto": a free port from
+	// 8080, so a second agent on the host starts instead of colliding.
+	cfg.API.Bind = os.Getenv("BIND")
+	if cfg.API.Bind == "" {
+		cfg.API.Bind = "auto"
+	}
 	if isAutoBind(cfg.API.Bind) {
 		addr, err := resolveAutoBind(cfg.API.Bind, cfg.StateRoot)
 		if err != nil {
@@ -702,7 +707,7 @@ func (c *Config) Validate() error {
 		return fmt.Errorf("api.bind is required")
 	}
 	if c.API.ExposedWithoutKey() {
-		return fmt.Errorf("API_BIND=%s accepts connections from other machines but API_KEY is not set: anyone who reaches it could start agents and change repos. Set API_KEY (clients send it as X-API-Key), bind to 127.0.0.1, or set API_ALLOW_NO_KEY=true if something in front of it authenticates", c.API.Bind)
+		return fmt.Errorf("BIND=%s accepts connections from other machines but API_KEY is not set: anyone who reaches it could start agents and change repos. Set API_KEY (clients send it as X-API-Key), bind to 127.0.0.1, or set API_ALLOW_NO_KEY=true if something in front of it authenticates", c.API.Bind)
 	}
 	return nil
 }

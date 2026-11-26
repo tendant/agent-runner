@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -24,10 +25,7 @@ func main() {
 
 	_ = godotenv.Load(*envFile)
 
-	bind := os.Getenv("API_BIND")
-	if bind == "" {
-		bind = "127.0.0.1:8080"
-	}
+	bind := apiAddr()
 	baseURL := "http://" + bind
 	apiKey := os.Getenv("API_KEY")
 
@@ -529,4 +527,28 @@ func outputSummary(s string) string {
 		}
 	}
 	return ""
+}
+
+// apiAddr is the server's address: BIND when it names a
+// port; for "auto" (the default) the port the server picked, which it
+// remembers in STATE_ROOT/api-bind; else 127.0.0.1:8080.
+func apiAddr() string {
+	bind := os.Getenv("BIND")
+	if bind != "" && bind != "auto" && !strings.HasSuffix(bind, ":auto") {
+		return bind
+	}
+	state := os.Getenv("STATE_ROOT")
+	if state == "" {
+		data := os.Getenv("DATA_DIR")
+		if data == "" {
+			data = "."
+		}
+		state = filepath.Join(data, "state")
+	}
+	if b, err := os.ReadFile(filepath.Join(state, "api-bind")); err == nil {
+		if addr := strings.TrimSpace(string(b)); addr != "" {
+			return addr
+		}
+	}
+	return "127.0.0.1:8080"
 }

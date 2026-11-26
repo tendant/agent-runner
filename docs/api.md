@@ -33,7 +33,7 @@ curl -X DELETE http://localhost:8080/repos/oam-server
 One-shot jobs: `POST /run` → poll `GET /job/{id}` (`project` is a registered repo's name)
 
 **Auth:** with `API_KEY` set, every request but `/health` and `/metrics` needs it in the `X-API-Key`
-header. agent-runner refuses to start when `API_BIND` accepts connections from other machines
+header. agent-runner refuses to start when `BIND` accepts connections from other machines
 without `API_KEY`, unless `API_ALLOW_NO_KEY=true` (something in front of it authenticates).
 
 **Notify the chats** — `POST /notify` posts a message to every chat agent-runner reports to: each

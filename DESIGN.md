@@ -318,7 +318,7 @@ All configuration via environment variables. See `.env.example` for the full lis
 Key groups:
 - **Git**: `GIT_PUSH_RETRIES`, `MEMORY_GIT_*` (project repos are `/repo` and `/env secret`, not `.env`)
 - **Agent**: `AGENT_SYSTEM_PROMPT`, `AGENT_PROMPT_FILE` (seeded into template system at startup), `AGENT_MAX_CONCURRENT`, iteration/time limits, planner/reviewer toggles
-- **API**: `API_BIND`, `API_KEY`
+- **API**: `BIND`, `API_KEY`
 - **Stream bot**: `STREAM_SERVER_URL`, `STREAM_BOT_TOKEN`, `STREAM_CHANNEL_IDS`
 - **Telegram**: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`
 - **Ollama**: `ANTHROPIC_BASE_URL`, `ANTHROPIC_AUTH_TOKEN`, `AGENT_MODEL`
