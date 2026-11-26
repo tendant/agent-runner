@@ -60,7 +60,7 @@ func (r *Redactor) Redact(s string) string {
 }
 
 func runnerCredential(name string) bool {
-	if name == "API_KEY" || isExtraRunnerCredential(name) {
+	if name == "API_KEY" {
 		return true
 	}
 	for _, suf := range []string{"_TOKEN", "_KEY", "_SECRET", "_PASSWORD"} {

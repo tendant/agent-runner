@@ -14,8 +14,6 @@ import (
 	"time"
 
 	"github.com/joho/godotenv"
-
-	"github.com/agent-runner/agent-runner/internal/agentsecrets"
 )
 
 // SecretsCmdVar names a shell command whose standard output, in dotenv form
@@ -26,6 +24,8 @@ import (
 //
 //	AGENT_SECRETS_CMD=sops decrypt --input-type dotenv --output-type dotenv .env.sops
 //	AGENT_SECRETS_CMD=op inject -i secrets.env.tpl
+//
+// Its values are treated exactly like the same lines in .env.
 //
 // It is read from the OS environment or .env / .env.<instance> only, never
 // from .env.local, and /config set refuses it: a chat command must not be
@@ -38,10 +38,6 @@ var secretsCmdTimeout = 30 * time.Second
 
 // maxSecretsCmdOutput caps what is read from the command.
 const maxSecretsCmdOutput = 1 << 20
-
-// agentCLIKeys are names the command may supply that the agent CLI itself
-// reads on the host (its model login), so they are not kept from it.
-var agentCLIKeys = []string{"CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL", "OPENAI_BASE_URL"}
 
 var (
 	secretsMu   sync.Mutex
@@ -80,16 +76,6 @@ func loadSecretsCmd(files map[string]string) (map[string]string, error) {
 	}
 	delete(vals, SecretsCmdVar) // the command cannot name a command
 	lastSecrets = vals
-	// What the command supplies is agent-runner's own: kept from host-run
-	// agents and redacted from what is recorded, like its bot tokens. The
-	// keys the agent CLI logs in with stay, as they do from .env.
-	var runner []string
-	for k := range vals {
-		if !slices.Contains(ModelProviderKeys, k) && !slices.Contains(agentCLIKeys, k) {
-			runner = append(runner, k)
-		}
-	}
-	agentsecrets.SetExtraRunnerCredentials(runner)
 	slog.Info("config: loaded settings from "+SecretsCmdVar, "names", len(vals))
 	return maps.Clone(vals), nil
 }

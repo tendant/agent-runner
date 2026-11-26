@@ -6,8 +6,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/agent-runner/agent-runner/internal/agentsecrets"
 )
 
 func resetSecretsCmd(t *testing.T) {
@@ -15,12 +13,10 @@ func resetSecretsCmd(t *testing.T) {
 	secretsMu.Lock()
 	lastSecrets = nil
 	secretsMu.Unlock()
-	agentsecrets.SetExtraRunnerCredentials(nil)
 	t.Cleanup(func() {
 		secretsMu.Lock()
 		lastSecrets = nil
 		secretsMu.Unlock()
-		agentsecrets.SetExtraRunnerCredentials(nil)
 	})
 }
 
@@ -37,12 +33,6 @@ func TestSecretsCmdLoadsDotenv(t *testing.T) {
 	}
 	if _, ok := vals[SecretsCmdVar]; ok {
 		t.Fatal("the command named a command")
-	}
-	if !agentsecrets.IsRunnerCredential("GITEA_TOKEN") {
-		t.Error("GITEA_TOKEN not kept from host-run agents")
-	}
-	if agentsecrets.IsRunnerCredential("DEEPSEEK_API_KEY") {
-		t.Error("the CLI's model key was kept from it")
 	}
 	if got := SecretsCmdNames(); strings.Join(got, ",") != "DEEPSEEK_API_KEY,GITEA_TOKEN" {
 		t.Errorf("names = %v", got)

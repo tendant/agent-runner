@@ -46,13 +46,11 @@ credential helpers.
   `.env.local` is ignored for this name and `/config set` refuses it: chat
   must not be able to choose a command agent-runner runs. Its output cannot
   set it either.
-- **Whose values:** agent-runner's. Every name the command supplies is
-  kept from host-run (unsandboxed) agents and redacted from what is
-  recorded, like the bot tokens. The exceptions are the model provider
-  keys and the agent CLI's own login (`CLAUDE_CODE_OAUTH_TOKEN`, ...),
-  which the CLI needs, as from `.env`. A secret meant for the agent itself
-  goes in `/env secret` / `secrets.json`; one the agent should use without
-  holding goes here and into `AGENT_SANDBOX_INJECT`.
+- **Whose values:** the same as if written in `.env`. The command is
+  only another source; who may hold a value is decided as before: the
+  agent's own secrets in `/env secret`, agent-runner's in `/config secret`
+  or `.env`, and a token the agent uses without holding is named in
+  `AGENT_SANDBOX_INJECT`.
 
 ## 2. Smaller defaults
 
