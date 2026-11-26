@@ -57,8 +57,8 @@ credential helpers.
 ## 2. Smaller defaults
 
 **`BIND`** (formerly `API_BIND`) defaults to **`auto`** (or `host:auto`):
-a free port from 8080–8199, on `127.0.0.1` for a bare `auto`. A single
-agent still gets 8080; a second one on the host gets the next free port
+a free port from 23400–23599, on `127.0.0.1` for a bare `auto`. A single
+agent still gets 23400; a second one on the host gets the next free port
 instead of failing. `agent-cli` finds it in `STATE_ROOT/api-bind`. The port is remembered in
 `STATE_ROOT/api-bind` and tried first at the next start, so the address
 stays put while it is free. It is resolved once per process, so a reload

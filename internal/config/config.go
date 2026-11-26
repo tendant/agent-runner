@@ -324,7 +324,7 @@ func defaultConfigForDataDir(data string) *Config {
 			},
 		},
 		API: APIConfig{
-			Bind:   "127.0.0.1:8080",
+			Bind:   "127.0.0.1:23400",
 			APIKey: "",
 		},
 		Agent: AgentConfig{
@@ -465,7 +465,7 @@ func LoadFromEnv() (*Config, error) {
 	cfg.Validation.BlockedPaths = envSliceOrDefault("VALIDATION_BLOCKED_PATHS", cfg.Validation.BlockedPaths)
 
 	// BIND, the API's listen address. Unset, it is "auto": a free port from
-	// 8080, so a second agent on the host starts instead of colliding.
+	// 23400, so a second agent on the host starts instead of colliding.
 	cfg.API.Bind = os.Getenv("BIND")
 	if cfg.API.Bind == "" {
 		cfg.API.Bind = "auto"

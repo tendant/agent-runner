@@ -31,8 +31,8 @@ func TestDefaultConfig(t *testing.T) {
 	if cfg.MaxConcurrentJobs != 5 {
 		t.Errorf("expected MaxConcurrentJobs 5, got %d", cfg.MaxConcurrentJobs)
 	}
-	if cfg.API.Bind != "127.0.0.1:8080" {
-		t.Errorf("expected Bind 127.0.0.1:8080, got %s", cfg.API.Bind)
+	if cfg.API.Bind != "127.0.0.1:23400" {
+		t.Errorf("expected Bind 127.0.0.1:23400, got %s", cfg.API.Bind)
 	}
 	if cfg.Agent.Author != "claude-agent" {
 		t.Errorf("expected Agent.Author claude-agent, got %s", cfg.Agent.Author)
@@ -357,7 +357,7 @@ func TestLoadFromEnv_Defaults(t *testing.T) {
 	if cfg.Agent.MaxConcurrent != 1 {
 		t.Errorf("expected default Agent.MaxConcurrent 1, got %d", cfg.Agent.MaxConcurrent)
 	}
-	// BIND unset is auto: a free port on loopback, 8080 when free.
+	// BIND unset is auto: a free port on loopback, 23400 when free.
 	if !strings.HasPrefix(cfg.API.Bind, "127.0.0.1:") {
 		t.Errorf("expected default Bind on loopback, got %s", cfg.API.Bind)
 	}

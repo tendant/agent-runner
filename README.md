@@ -24,7 +24,7 @@ go build -o ~/go/bin/agent-runner ./cmd/server   # anywhere on $PATH
 mkdir my-agent && cd my-agent
 echo 'DEEPSEEK_API_KEY=sk-...' > .env               # a provider key; pi picks a model (AGENT_MODEL pins one)
 agent-runner
-curl -X POST localhost:8080/bootstrap               # installs the CLI if missing, seeds prompts, reports readiness
+curl -X POST localhost:23400/bootstrap               # installs the CLI if missing, seeds prompts, reports readiness
 ```
 
 `AGENT_CLI=claude` needs no key when `claude login` is done on the host; any other provider is
@@ -174,7 +174,7 @@ it end to end. Details: [docs/sandbox.md](docs/sandbox.md).
 
 ```bash
 docker run -d -v agent-data:/data -e DATA_DIR=/data -e DEEPSEEK_API_KEY=sk-... \
-  -e BIND=0.0.0.0:8080 -e API_KEY=<a long random key> -p 8080:8080 agent-runner
+  -e BIND=0.0.0.0:23400 -e API_KEY=<a long random key> -p 23400:23400 agent-runner
 ```
 
 The image runs as uid/gid `1000:1000`; for a bind mount owned by someone else, build with
@@ -190,7 +190,7 @@ Upgrading from v0.0.x: see [MIGRATION.md](MIGRATION.md). The ones most people se
 | `AGENT_CLI` | `pi` | `pi`, `claude`, `codex` or `opencode` |
 | `AGENT_MODEL` / `AGENT_FAST_MODEL` | pi's choice (opencode: `deepseek/deepseek-v4-pro` / `-flash`) | Work model as `provider/model`, and a cheap one for planning and curation |
 | `DATA_DIR` | the current directory | All mutable state |
-| `BIND` / `API_KEY` | `auto` / none | API address and key (browser requests from other sites are refused either way). `auto` picks a free port from 8080 on 127.0.0.1 and keeps it across restarts |
+| `BIND` / `API_KEY` | `auto` / none | API address and key (browser requests from other sites are refused either way). `auto` picks a free port from 23400 on 127.0.0.1 and keeps it across restarts |
 | `AGENT_SECRETS_CMD` | | A command that prints agent-runner's settings and secrets as `NAME=value` lines, from any secrets manager (sops, 1Password, Vault...); kept in memory only. See [SETUP_DESIGN.md](SETUP_DESIGN.md) |
 | `MEMORY_GIT_TOKEN` / `MEMORY_GIT_SSH_KEY` | | Credentials for the memory repo (project repos use `/repo` and `/env secret`) |
 | `AGENT_PLANNER_ENABLED` / `AGENT_REVIEWER_ENABLED` | `true` / `false` | Planner and reviewer sub-agents |
@@ -203,9 +203,9 @@ Upgrading from v0.0.x: see [MIGRATION.md](MIGRATION.md). The ones most people se
 ## API
 
 ```bash
-curl -X POST localhost:8080/agent -H 'Content-Type: application/json' -d '{"message": "Build a landing page"}'
-curl localhost:8080/agent/{session_id}             # status (GET .../stream: live events)
-curl -X POST localhost:8080/agent/{session_id}/stop
+curl -X POST localhost:23400/agent -H 'Content-Type: application/json' -d '{"message": "Build a landing page"}'
+curl localhost:23400/agent/{session_id}             # status (GET .../stream: live events)
+curl -X POST localhost:23400/agent/{session_id}/stop
 ```
 
 ## More

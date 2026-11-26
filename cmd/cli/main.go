@@ -531,7 +531,7 @@ func outputSummary(s string) string {
 
 // apiAddr is the server's address: BIND when it names a
 // port; for "auto" (the default) the port the server picked, which it
-// remembers in STATE_ROOT/api-bind; else 127.0.0.1:8080.
+// remembers in STATE_ROOT/api-bind; else 127.0.0.1:23400.
 func apiAddr() string {
 	bind := os.Getenv("BIND")
 	if bind != "" && bind != "auto" && !strings.HasSuffix(bind, ":auto") {
@@ -550,5 +550,5 @@ func apiAddr() string {
 			return addr
 		}
 	}
-	return "127.0.0.1:8080"
+	return "127.0.0.1:23400"
 }

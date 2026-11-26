@@ -12,7 +12,7 @@ See `.env.example` for tuning knobs (`SCHEDULER_LEASE_DURATION`, `SCHEDULER_POLL
 
 **Schedule a task via the API:**
 ```bash
-curl -X POST http://localhost:8080/schedule \
+curl -X POST http://localhost:23400/schedule \
   -H "Content-Type: application/json" \
   -d '{"message": "Check for new PRs and summarize them", "cron": "0 9 * * *", "timezone": "America/Los_Angeles"}'
 ```
@@ -26,10 +26,10 @@ curl -X POST http://localhost:8080/schedule \
 
 ```bash
 # List active schedules
-curl http://localhost:8080/schedules
+curl http://localhost:23400/schedules
 
 # Cancel one
-curl -X DELETE http://localhost:8080/schedule/{id}
+curl -X DELETE http://localhost:23400/schedule/{id}
 ```
 
 **Scheduling from within an agent session:** a running agent can queue its own follow-up tasks by writing a `_schedule.json` file to its workspace root (same convention as `_send/` for output files) — a JSON array of objects shaped like the `POST /schedule` body above:

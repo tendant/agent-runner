@@ -88,7 +88,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 go build -o agent-runner ./cmd/server
 cp .env.example .env  # minimal: DEEPSEEK_API_KEY (opencode default) or AGENT_CLI=claude
 ./agent-runner
-curl -X POST localhost:8080/bootstrap
+curl -X POST localhost:23400/bootstrap
 ```
 
 ### Testing

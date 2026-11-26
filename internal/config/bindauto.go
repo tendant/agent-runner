@@ -16,8 +16,8 @@ import (
 // STATE_ROOT/api-bind (agent-cli reads it to find the API) and tried first at the next start, so the address stays the same across
 // restarts while it is free. /config shows the address in use.
 const (
-	autoPortFirst = 8080
-	autoPortLast  = 8199
+	autoPortFirst = 23400
+	autoPortLast  = 23599
 	autoBindFile  = "api-bind"
 )
 

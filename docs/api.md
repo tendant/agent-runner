@@ -2,29 +2,29 @@
 
 ```bash
 # Start an agent session
-curl -X POST http://localhost:8080/agent \
+curl -X POST http://localhost:23400/agent \
   -H "Content-Type: application/json" \
   -d '{"message": "Build a landing page for a bakery"}'
 
 # Poll status
-curl http://localhost:8080/agent/{session_id}
+curl http://localhost:23400/agent/{session_id}
 
 # Steer a running session (persistent backends like pi): inject a message
 # into the live run; 409 if the backend can't steer — send a new task instead
-curl -X POST http://localhost:8080/agent/{session_id}/steer \
+curl -X POST http://localhost:23400/agent/{session_id}/steer \
   -H 'Content-Type: application/json' -d '{"message": "focus on the tests first"}'
 
 # Stop
-curl -X POST http://localhost:8080/agent/{session_id}/stop
+curl -X POST http://localhost:23400/agent/{session_id}/stop
 ```
 
 Repos every session gets (REPOS_DESIGN.md), the API side of `/repo`:
 
 ```bash
-curl http://localhost:8080/repos
-curl -X POST http://localhost:8080/repos -H 'Content-Type: application/json' \
+curl http://localhost:23400/repos
+curl -X POST http://localhost:23400/repos -H 'Content-Type: application/json' \
   -d '{"url": "https://lei@gitee.com/org/oam-server.git", "secret": "GITEE_TOKEN", "branch": "main"}'
-curl -X DELETE http://localhost:8080/repos/oam-server
+curl -X DELETE http://localhost:23400/repos/oam-server
 ```
 
 `POST` fetches the repo with its login before saving it (400 on a bad URL, branch or token);
@@ -41,7 +41,7 @@ agent-stream channel its bot is in, and the Telegram chat (`TELEGRAM_CHAT_ID`). 
 it's for cron jobs and monitoring to tell people something. WeChat is not included.
 
 ```bash
-curl -X POST http://localhost:8080/notify -H "X-API-Key: $API_KEY" \
+curl -X POST http://localhost:23400/notify -H "X-API-Key: $API_KEY" \
   -H 'Content-Type: application/json' -d '{"message": "nightly backup finished"}'
 ```
 
@@ -68,15 +68,15 @@ Kinds: `prompt_start`, `text` (assistant prose, truncated), `tool_start`, `tool_
 **Webhook** — pass `callback_url` when starting a session and agent-runner POSTs the final session JSON (same shape as `GET /agent/{id}`, plus `"event": "session.completed|failed|stopped"` and `log_file`) once it reaches a terminal status. Delivery retries three times (1s/4s/16s) on 5xx or network errors; 4xx is treated as the receiver rejecting it. Sessions interrupted by a server restart are also reported this way after recovery.
 
 ```bash
-curl -X POST http://localhost:8080/agent -H 'Content-Type: application/json' \
+curl -X POST http://localhost:23400/agent -H 'Content-Type: application/json' \
   -d '{"message": "fix the flaky test", "callback_url": "https://ci.example.com/hooks/agent"}'
 ```
 
 **Audit logs over HTTP** — every session writes a markdown audit log with each iteration's full prompt, output, error and cost (plus planner/review JSON) to `LOGS_ROOT`. These survive restarts and are now reachable without SSH:
 
 ```bash
-curl http://localhost:8080/logs?limit=20         # recent sessions: status, error, cost, duration
-curl http://localhost:8080/logs/{session_id}     # the full log as text/markdown (unique prefix ok)
+curl http://localhost:23400/logs?limit=20         # recent sessions: status, error, cost, duration
+curl http://localhost:23400/logs/{session_id}     # the full log as text/markdown (unique prefix ok)
 ```
 
 **Traces** — set `TRACING_ENABLED=true` plus the standard `OTEL_EXPORTER_OTLP_ENDPOINT` (and `OTEL_EXPORTER_OTLP_PROTOCOL=grpc` if your collector isn't on HTTP) and every run becomes one trace, exported over OTLP to Tempo, Jaeger, Honeycomb, Datadog, etc.:

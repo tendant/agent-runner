@@ -68,5 +68,5 @@ WORKDIR /data
 # Usage: docker run -v agent-data:/data ...  (or bind-mount a host directory)
 VOLUME /data
 
-EXPOSE 8080
+EXPOSE 23400
 ENTRYPOINT ["agent-runner"]
