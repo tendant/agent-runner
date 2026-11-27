@@ -56,7 +56,7 @@ func runSession(args []string) int {
 		Enabled:     cfg.Tracing.Enabled,
 		ServiceName: cfg.Tracing.ServiceName,
 		Protocol:    cfg.Tracing.Protocol,
-		Version:     buildTime,
+		Version:     versionTag(),
 	})
 	if err != nil {
 		slog.Error("run-session: tracing", "error", err)
@@ -69,7 +69,7 @@ func runSession(args []string) int {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
 	defer stop()
 
-	slog.Info("run-session starting", "session_id", *sessionID, "dispatcher", *dispatcher, "built", buildTime)
+	slog.Info("run-session starting", "session_id", *sessionID, "dispatcher", *dispatcher, "version", versionTag())
 	eng := api.NewRunner(cfg, *sessionID)
 	err = eng.RunRemote(ctx, &execution.JobClient{
 		URL:       *dispatcher,

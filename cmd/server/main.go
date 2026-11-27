@@ -34,7 +34,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	slog.Info("agent-runner starting", "built", buildTime)
+	slog.Info("agent-runner starting", versionAttrs()...)
 
 	// Log configuration summary
 	slog.Info("configuration loaded",
@@ -121,7 +121,7 @@ func main() {
 		Enabled:     cfg.Tracing.Enabled,
 		ServiceName: cfg.Tracing.ServiceName,
 		Protocol:    cfg.Tracing.Protocol,
-		Version:     buildTime,
+		Version:     versionTag(),
 	})
 	if err != nil {
 		slog.Error("failed to initialize tracing", "error", err)

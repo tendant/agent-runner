@@ -55,11 +55,11 @@ func parseArgs(args []string, out io.Writer) (cmd command, code int) {
 	}
 }
 
-// versionString is the commit the binary was built from (with -dirty when
-// the checkout had changes), from the VCS stamp Go embeds, plus the Go
-// version and buildTime when the build set it.
-func versionString() string {
-	rev, dirty, goVersion := "unknown", "", ""
+// buildRevision is the commit the binary was built from (with -dirty when
+// the checkout had changes), from the VCS stamp Go embeds, and the Go
+// version.
+func buildRevision() (rev, goVersion string) {
+	rev, dirty := "unknown", ""
 	if info, ok := debug.ReadBuildInfo(); ok {
 		goVersion = info.GoVersion
 		for _, s := range info.Settings {
@@ -76,7 +76,13 @@ func versionString() string {
 			}
 		}
 	}
-	v := "agent-runner " + rev + dirty
+	return rev + dirty, goVersion
+}
+
+// versionString is buildRevision, plus buildTime when the build set it.
+func versionString() string {
+	rev, goVersion := buildRevision()
+	v := "agent-runner " + rev
 	if goVersion != "" {
 		v += " (" + goVersion + ")"
 	}
@@ -84,4 +90,20 @@ func versionString() string {
 		v += " built " + buildTime
 	}
 	return v
+}
+
+// versionAttrs are the log attributes naming the build.
+func versionAttrs() []any {
+	rev, goVersion := buildRevision()
+	attrs := []any{"version", rev, "go", goVersion}
+	if buildTime != "unknown" {
+		attrs = append(attrs, "built", buildTime)
+	}
+	return attrs
+}
+
+// versionTag is the commit, for places that take one version string.
+func versionTag() string {
+	rev, _ := buildRevision()
+	return rev
 }
