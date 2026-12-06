@@ -83,6 +83,11 @@ runs** (`/env`).
 
 - **Repos** (`/repo`, `/help repo`): every session gets every registered repo, logging in with its
   `/env secret`; the agent commits, agent-runner pushes ([REPOS_DESIGN.md](REPOS_DESIGN.md)).
+- **Connections** (`/connect`, `/help connect`): for services that hand out OAuth tokens rather
+  than API keys (GitHub, Microsoft, Google). The owner registers the agent's own app once
+  (`/connect setup <provider>` gives the steps), signs in from chat, and the agent gets the token
+  as an `/env secret` that agent-runner refreshes before each session; `/disconnect` revokes it.
+  A client secret is accepted only on agent-stream, which hides it ([CONNECT_DESIGN.md](CONNECT_DESIGN.md)).
 - **Memory and instructions** (`/help memory`): `/memory log` lists what each session saved,
   `/memory undo <session-id>` takes it back; `/prompt show|check|preview` shows `agent.md`,
   `prompt.md` and the prompt a session gets ([MEMORY_DESIGN.md](MEMORY_DESIGN.md)).

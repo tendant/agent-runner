@@ -990,7 +990,8 @@ func (b *Bot) handleMessageEvent(ctx context.Context, channelID string, event Ev
 		if b.gateway == nil {
 			return
 		}
-		reply, _, _ := b.gateway.Handle(stripLeadingMention(strings.TrimSpace(original)), func(m string) { b.emitFinal(ctx, key, m) }, func() { b.engine.ResetThread(key) })
+		origin := botcommon.Origin{Chat: "stream", UserID: msg.UserID, Thread: key, Sealed: true}
+		reply, _, _ := botcommon.HandleFrom(b.gateway, origin, stripLeadingMention(strings.TrimSpace(original)), func(m string) { b.emitFinal(ctx, key, m) }, func() { b.engine.ResetThread(key) })
 		if reply == "" {
 			reply = "Unknown command. Type /help for available commands."
 		}
@@ -1041,7 +1042,14 @@ func (b *Bot) handleMessageEvent(ctx context.Context, channelID string, event Ev
 			return
 		}
 	}
-	b.handleMessage(ctx, channelID, key, text)
+	origin := botcommon.Origin{Chat: "stream", UserID: msg.UserID, Thread: key}
+	if key != channelID && msg.SenderKind == "human" && msg.UserID != "" {
+		userID := msg.UserID
+		origin.ConnectRequest = func(ctx context.Context, provider, title string) (string, error) {
+			return b.client.CreateConnectRequest(ctx, key, userID, provider, title)
+		}
+	}
+	b.handleMessageFrom(ctx, channelID, key, text, origin)
 }
 
 // handleBotMessage handles a message from another bot (one consulting this
@@ -1266,6 +1274,11 @@ func isImageContent(contentType string) bool {
 
 // handleMessage routes one message into its thread's state machine.
 func (b *Bot) handleMessage(ctx context.Context, channelID, key, text string) {
+	b.handleMessageFrom(ctx, channelID, key, text, botcommon.Origin{Chat: "stream", Thread: key})
+}
+
+// handleMessageFrom is handleMessage for a message whose sender is known.
+func (b *Bot) handleMessageFrom(ctx context.Context, channelID, key, text string, origin botcommon.Origin) {
 	// Greet once per bot, not per channel: users open channels with it all
 	// the time. The greeting answers the first message, in its thread.
 	b.engine.WelcomeIfNeededTo(ctx, "stream-"+b.botUserID, key)
@@ -1280,7 +1293,7 @@ func (b *Bot) handleMessage(ctx context.Context, channelID, key, text string) {
 	if b.gateway != nil {
 		asyncSend := func(msg string) { b.emitFinal(ctx, key, msg) }
 		reset := func() { b.engine.ResetThread(key) }
-		if reply, _, ok := b.gateway.Handle(text, asyncSend, reset); ok {
+		if reply, _, ok := botcommon.HandleFrom(b.gateway, origin, text, asyncSend, reset); ok {
 			b.emitFinal(ctx, key, reply)
 			return
 		}

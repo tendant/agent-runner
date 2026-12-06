@@ -7,6 +7,7 @@
 package botcommon
 
 import (
+	"context"
 	"fmt"
 	"strings"
 
@@ -28,6 +29,36 @@ type AgentStarter interface {
 // conversation or agent logic. It is the single entry point for all messages.
 type Gateway interface {
 	Handle(text string, asyncSend func(string), resetConversation func()) (reply, sessionID string, handled bool)
+}
+
+// Origin is where a message came from: the chat, and the person on it.
+// Commands that record who did something, or that take a secret only where
+// the chat hides it, read it (/connect, /config secret OAUTH_*).
+type Origin struct {
+	Chat     string // "stream", "telegram", "wechat"; "" for the REST API
+	UserID   string
+	UserName string
+	Thread   string
+	// Sealed: the chat hid the message before storing or pushing it
+	// (agent-stream's sealed commands).
+	Sealed bool
+	// ConnectRequest, on agent-stream, asks the server to take an OAuth
+	// sign-in's redirect for this thread and person and send the code back
+	// sealed (/connect); it returns the OAuth state. nil elsewhere.
+	ConnectRequest func(ctx context.Context, provider, title string) (state string, err error)
+}
+
+// OriginGateway is a Gateway that also takes the message's Origin.
+type OriginGateway interface {
+	HandleFrom(o Origin, text string, asyncSend func(string), resetConversation func()) (reply, sessionID string, handled bool)
+}
+
+// HandleFrom routes text through g with its origin when g takes one.
+func HandleFrom(g Gateway, o Origin, text string, asyncSend func(string), resetConversation func()) (reply, sessionID string, handled bool) {
+	if og, ok := g.(OriginGateway); ok {
+		return og.HandleFrom(o, text, asyncSend, resetConversation)
+	}
+	return g.Handle(text, asyncSend, resetConversation)
 }
 
 // IsConfirmation reports whether text is a positive confirmation.

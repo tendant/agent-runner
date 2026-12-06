@@ -384,7 +384,8 @@ func (b *Bot) handleMessage(msg WeixinMessage) {
 	if b.gateway != nil {
 		asyncSend := func(msg string) { b.sendText(context.Background(), userID, msg) }
 		reset := func() { b.engine.ResetThread(chatID) }
-		if reply, _, ok := b.gateway.Handle(content, asyncSend, reset); ok {
+		origin := botcommon.Origin{Chat: "wechat", UserID: userID, Thread: chatID}
+		if reply, _, ok := botcommon.HandleFrom(b.gateway, origin, content, asyncSend, reset); ok {
 			b.sendText(ctx, userID, reply)
 			return
 		}

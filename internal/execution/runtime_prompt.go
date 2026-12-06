@@ -1,6 +1,7 @@
 package execution
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"github.com/agent-runner/agent-runner/internal/sandbox"
@@ -8,10 +9,12 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/agent-runner/agent-runner/internal/agent"
 	"github.com/agent-runner/agent-runner/internal/agentsecrets"
 	"github.com/agent-runner/agent-runner/internal/chatlog"
+	"github.com/agent-runner/agent-runner/internal/oauthconn"
 	"github.com/agent-runner/agent-runner/internal/repos"
 )
 
@@ -241,6 +244,7 @@ func (h *Engine) agentEnv(sessionID string, live *agent.Session) (plain, secrets
 	if h.config.SecretsFile == "" {
 		return nil, nil
 	}
+	h.refreshConnections(sessionID, live)
 	plain, secrets, err := agentsecrets.Load(h.config.SecretsFile, h.config.EnvFile)
 	if err != nil {
 		slog.Warn("agent environment unreadable; the session runs without it", "session_id", sessionID, "error", err)
@@ -248,6 +252,24 @@ func (h *Engine) agentEnv(sessionID string, live *agent.Session) (plain, secrets
 		return nil, nil
 	}
 	return plain, secrets
+}
+
+// refreshConnections refreshes the agent's OAuth connections (/connect)
+// whose tokens expire soon, so the session starts with fresh ones in its
+// secrets. A problem is a warning on the session: it runs with what there is.
+func (h *Engine) refreshConnections(sessionID string, live *agent.Session) {
+	m := oauthconn.ForConfig(h.config)
+	if m == nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	for _, problem := range m.RefreshDue(ctx, oauthconn.RefreshMargin) {
+		slog.Warn("connection not refreshed", "session_id", sessionID, "problem", problem)
+		if live != nil {
+			live.AddWarning("connection: " + problem)
+		}
+	}
 }
 
 // selfPushCommand is the command the agent pushes repo r with: the login is

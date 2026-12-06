@@ -23,20 +23,23 @@ import (
 	"github.com/agent-runner/agent-runner/internal/config"
 	"github.com/agent-runner/agent-runner/internal/logging"
 	"github.com/agent-runner/agent-runner/internal/mcpsetup"
+	"github.com/agent-runner/agent-runner/internal/oauthconn"
 	"github.com/agent-runner/agent-runner/internal/readiness"
 	tmpl "github.com/agent-runner/agent-runner/internal/template"
 	"github.com/agent-runner/agent-runner/internal/textutil"
 )
 
 const (
-	cmdSetAgent  = "/set-agent"
-	cmdSetPrompt = "/set-prompt"
-	cmdMemory    = "/memory"
-	cmdPrompt    = "/prompt"
-	cmdEnv       = "/env"
-	cmdConfig    = "/config"
-	cmdRepo      = "/repo"
-	cmdAlerts    = "/alerts"
+	cmdSetAgent   = "/set-agent"
+	cmdSetPrompt  = "/set-prompt"
+	cmdMemory     = "/memory"
+	cmdPrompt     = "/prompt"
+	cmdEnv        = "/env"
+	cmdConfig     = "/config"
+	cmdRepo       = "/repo"
+	cmdAlerts     = "/alerts"
+	cmdConnect    = "/connect"
+	cmdDisconnect = "/disconnect"
 )
 
 // Runtime is the narrow surface of the API layer the Commander needs. It
@@ -65,6 +68,9 @@ type Commander struct {
 	authCancel func()     // non-nil while an auth flow is running
 	proactive  Proactive  // nil until SetProactive
 	proposals  Proposals  // nil until SetProposals
+
+	oauthOnce sync.Once
+	oauth     *oauthconn.Manager // /connect; nil without a state directory
 }
 
 // NewCommander creates a Commander backed by the given config and runtime.
@@ -87,6 +93,13 @@ var bareCommands = []string{"help", "config", "status", "sessions", "bootstrap",
 // send is an optional callback for async messages (needed by /auth); pass nil
 // when async notifications are not available (e.g. REST API callers).
 func (c *Commander) Handle(text string, send func(string)) (reply, sessionID string, handled bool) {
+	return c.HandleFrom(botcommon.Origin{}, text, send)
+}
+
+// HandleFrom is Handle for a message whose origin (chat, person) is known:
+// /connect records who granted a connection, and a client secret is taken
+// only on a chat that hides it.
+func (c *Commander) HandleFrom(o botcommon.Origin, text string, send func(string)) (reply, sessionID string, handled bool) {
 	text = strings.TrimSpace(text)
 	lower := strings.ToLower(text)
 	// Normalise: accept "config", "help", "status", ... without the slash,
@@ -128,10 +141,20 @@ func (c *Commander) Handle(text string, send func(string)) (reply, sessionID str
 			return r(repoHelp)
 		case "memory", "prompt":
 			return r(memoryHelp)
+		case "connect", "connections", "oauth":
+			return r(connectHelp)
 		}
-		return r("no help on that; try /help, /help config, /help env, /help repo or /help memory")
+		return r("no help on that; try /help, /help config, /help env, /help repo, /help memory or /help connect")
 	case lower == cmdConfig || strings.HasPrefix(lower, cmdConfig+" "):
-		return r(c.handleConfigCommand(strings.TrimSpace(text[len(cmdConfig):])))
+		arg := strings.TrimSpace(text[len(cmdConfig):])
+		if msg := refuseOAuthSecret(o, arg); msg != "" {
+			return r(msg)
+		}
+		return r(c.handleConfigCommand(arg))
+	case lower == cmdConnect || strings.HasPrefix(lower, cmdConnect+" "):
+		return r(c.handleConnect(o, strings.TrimSpace(text[len(cmdConnect):]), send))
+	case lower == cmdDisconnect || strings.HasPrefix(lower, cmdDisconnect+" "):
+		return r(c.handleDisconnect(o, strings.TrimSpace(text[len(cmdDisconnect):])))
 	case lower == "/status":
 		return r(c.handleStatus())
 	case lower == "/sessions":
@@ -1189,7 +1212,7 @@ const helpText = `**Agent Runner** — send a message to give the agent a task; 
 3. A repo for every session: /repo add https://\<user\>@gitee.com/org/repo.git secret=GITEE\_TOKEN
 4. Then just describe the task in a message. The agent commits; agent-runner pushes.
 Is it for agent-runner, or for the code the agent runs? agent-runner: **/config** · the agent: **/env**
-More: **/help config** · **/help env** · **/help repo** · **/help memory**
+More: **/help config** · **/help env** · **/help repo** · **/help memory** · **/help connect**
 
 **Sessions**
 **/status** — what is running and queued, and any problems
@@ -1200,6 +1223,7 @@ More: **/help config** · **/help env** · **/help repo** · **/help memory**
 **The agent's environment and repos**
 **/repo add** _\<url\> [secret=NAME] [branch=B] [push=false]_ — a repo every session gets · **/repo list** · **/repo set** _\<name\> key=value_ · **/repo remove** _\<name\>_
 **/env** — what the agent's tasks get · **/env set** _NAME VALUE [description]_ — a plain setting · **/env secret** _NAME VALUE [description]_ — a credential, hidden · **/env unset** _NAME_
+**/connect** — services the agent signs in to by OAuth (GitHub, Microsoft, Google), kept fresh · **/connect setup** _\<provider\>_ · **/connect** _\<provider\> [scopes]_ · **/disconnect** _\<provider\>_ · **/help connect**
 
 **Memory and instructions**
 **/memory log** — recent memory changes and the session behind each · **/memory undo** _\<session-id\>_ — take one session's notes back
@@ -1398,6 +1422,8 @@ var knownCommands = map[string]string{
 	"/stop":          "usage: /stop [session-id]",
 	"/logs":          "usage: /logs [session-id-prefix]",
 	"/update-prompt": "usage: /update-prompt <content>",
+	cmdConnect:       connectUsage,
+	cmdDisconnect:    "usage: " + cmdDisconnect + " <provider>",
 }
 
 // KnownCommand reports whether word ("/env") names a chat command.

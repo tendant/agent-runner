@@ -1,6 +1,10 @@
 package chatcmd
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/agent-runner/agent-runner/internal/botcommon"
+)
 
 // Gateway is the single entry point for all incoming messages, regardless of
 // the channel they arrive on (HTTP, stream, Telegram, WeChat).
@@ -33,6 +37,11 @@ func NewMessageGateway(c *Commander) *MessageGateway {
 // Returns (reply, sessionID, true) when the message was a command.
 // Returns ("", "", false) when the message should continue to conversation/agent.
 func (g *MessageGateway) Handle(text string, asyncSend func(string), resetConversation func()) (reply, sessionID string, handled bool) {
+	return g.HandleFrom(botcommon.Origin{}, text, asyncSend, resetConversation)
+}
+
+// HandleFrom is Handle for a message whose origin (chat, person) is known.
+func (g *MessageGateway) HandleFrom(o botcommon.Origin, text string, asyncSend func(string), resetConversation func()) (reply, sessionID string, handled bool) {
 	lower := strings.ToLower(strings.TrimSpace(text))
 
 	if lower == "/cancel" {
@@ -43,7 +52,7 @@ func (g *MessageGateway) Handle(text string, asyncSend func(string), resetConver
 	}
 
 	if g.commander != nil {
-		if r, sid, ok := g.commander.Handle(text, asyncSend); ok {
+		if r, sid, ok := g.commander.HandleFrom(o, text, asyncSend); ok {
 			return r, sid, true
 		}
 	}

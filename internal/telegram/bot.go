@@ -213,7 +213,12 @@ func (b *Bot) handleMessage(msg *tgbotapi.Message) {
 	if b.gateway != nil {
 		asyncSend := func(msg string) { b.send(tgChatID, msg) }
 		reset := func() { b.engine.ResetThread(chatID) }
-		if reply, _, ok := b.gateway.Handle(content, asyncSend, reset); ok {
+		origin := botcommon.Origin{Chat: "telegram", Thread: chatID}
+		if msg.From != nil {
+			origin.UserID = strconv.FormatInt(msg.From.ID, 10)
+			origin.UserName = msg.From.UserName
+		}
+		if reply, _, ok := botcommon.HandleFrom(b.gateway, origin, content, asyncSend, reset); ok {
 			b.send(tgChatID, reply)
 			return
 		}

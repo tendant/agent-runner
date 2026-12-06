@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"github.com/google/uuid"
 	"io"
@@ -533,6 +534,48 @@ func (c *Client) ThreadMessages(ctx context.Context, threadID string) ([]ThreadM
 	}
 	return msgs, nil
 }
+
+// CreateConnectRequest asks agent-stream for an OAuth sign-in (/connect) for
+// userID in threadID: agent-stream receives the provider's redirect at
+// /v2/oauth/callback and sends the code back sealed. The returned id is the
+// OAuth state. ErrNoConnectCallback when the server has no such endpoint.
+func (c *Client) CreateConnectRequest(ctx context.Context, threadID, userID, provider, title string) (string, error) {
+	body, _ := json.Marshal(map[string]string{"thread_id": threadID, "user_id": userID, "provider": provider, "title": title})
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.serverURL+"/v2/connect-requests", bytes.NewReader(body))
+	if err != nil {
+		return "", fmt.Errorf("create request: %w", err)
+	}
+	req.Header.Set("Authorization", "Bearer "+c.botToken)
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return "", fmt.Errorf("connect request: %w", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusMethodNotAllowed {
+		var e struct {
+			Error string `json:"error"`
+		}
+		_ = json.NewDecoder(io.LimitReader(resp.Body, 4096)).Decode(&e)
+		if e.Error == "" || e.Error == "not found" || resp.StatusCode == http.StatusMethodNotAllowed {
+			return "", ErrNoConnectCallback
+		}
+		return "", fmt.Errorf("connect request: %s", e.Error)
+	}
+	if resp.StatusCode != http.StatusCreated {
+		return "", fmt.Errorf("connect request: status %d", resp.StatusCode)
+	}
+	var out struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 4096)).Decode(&out); err != nil || out.ID == "" {
+		return "", fmt.Errorf("connect request: no id")
+	}
+	return out.ID, nil
+}
+
+// ErrNoConnectCallback: the agent-stream server predates OAuth callbacks.
+var ErrNoConnectCallback = errors.New("this agent-stream server has no OAuth callback (update it)")
 
 // SealedMessage reads a sealed command's original text: once, by the bot it
 // was addressed to (agent-stream keeps it masked everywhere else).
